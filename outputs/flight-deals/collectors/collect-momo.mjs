@@ -126,7 +126,7 @@ export async function collectMomoDeals() {
 
         // Departure origin
         let fromCode = 'TPE';
-        let fromCity = '台北/桃園';
+        let fromCity = '台北';
         if (/高雄|小港|KHH/i.test(name)) {
           fromCode = 'KHH';
           fromCity = '高雄';

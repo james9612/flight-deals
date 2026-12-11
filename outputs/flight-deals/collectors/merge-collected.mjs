@@ -112,12 +112,22 @@ export async function mergeCollected() {
 
   console.log(`讀取各來源筆數：雄獅 ${lionDeals.length} 筆，飛遊網 ${flytourDeals.length} 筆，易飛網 ${ezflyDeals.length} 筆，KKday ${kkdayDeals.length} 筆，東森旅遊 ${ehsDeals.length} 筆，FunTime ${funtimeDeals.length} 筆，飛趣旅遊 ${goflytripDeals.length} 筆，燦星/旅天下/山富/喜鴻 ${extendedDeals.length} 筆，旅天下動態單品 ${ugoDeals.length} 筆，momo直購單品 ${momoDeals.length} 筆，航空公司特報 ${zeroPromos.length} 筆`);
 
+  // 統一正規化出發地名稱（凡 TPE / 台北/桃園 / 桃園 一律歸類為「台北」）
+  function normalizeOrigin(rawFrom, fc) {
+    const text = String(rawFrom || '').trim();
+    const code = String(fc || '').toUpperCase();
+    if (code === 'KHH' || /高雄|小港/.test(text)) return '高雄';
+    if (code === 'RMQ' || /台中|臺中|清泉崗/.test(text)) return '台中';
+    if (code === 'TPE' || /台北|臺北|桃園/.test(text) || !text) return '台北';
+    return text;
+  }
+
   // 格式化 momo 直購商品
   const formattedMomoDeals = momoDeals.map(d => {
     const city = d.to || d.city || '精選航點';
-    const from = d.from || '台北';
+    const fc = d.fromCode || d.fc || (/高雄/.test(d.from || '') ? 'KHH' : (/台中|臺中/.test(d.from || '') ? 'RMQ' : 'TPE'));
+    const from = normalizeOrigin(d.from, fc);
     const code = d.toCode || d.code || codeByDestination[city] || 'INT';
-    const fc = d.fromCode || d.fc || (from === '高雄' ? 'KHH' : 'TPE');
     const country = d.country === '日本' ? 'japan' : (d.country === '韓國' ? 'korea' : (countryByDestination[city] || 'asia'));
     const depart = d.departDate || d.depart || '';
     const returnDate = d.returnDate || d.return || '';
@@ -348,12 +358,13 @@ export async function mergeCollected() {
         resolvedCode = 'CTS';
       }
     }
+    const resolvedFc = deal.fc || (/高雄/.test(deal.from || '') ? 'KHH' : (/台中|臺中/.test(deal.from || '') ? 'RMQ' : 'TPE'));
     const normalized = {
       id: deal.id,
       city,
       code: resolvedCode,
-      from: deal.from || '台北',
-      fc: deal.fc || 'TPE',
+      from: normalizeOrigin(deal.from, resolvedFc),
+      fc: resolvedFc,
       country: deal.country || countryByDestination[city] || 'asia',
       price: Number(deal.price) || 0,
       currency: deal.currency || 'TWD',

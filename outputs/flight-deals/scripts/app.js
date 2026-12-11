@@ -339,7 +339,7 @@ function renderDeals() {
     }
 
     // Form criteria
-    if (originVal && deal.from !== originVal) return false;
+    if (originVal && normalizeOrigin(deal.from, deal.fc) !== originVal) return false;
     if (destVal && !deal.city.includes(destVal)) return false;
     if (deal.price > budgetVal) return false;
     if (departVal && deal.depart && deal.depart < departVal) return false;
@@ -522,7 +522,7 @@ function renderDeals() {
 
           <div class="card-route-hero">
             <div class="route-city-group origin">
-              <div class="route-city-name">${d.from || '台北'}</div>
+              <div class="route-city-name">${normalizeOrigin(d.from, d.fc)}</div>
               <div class="route-iata-code">${d.fc || 'TPE'}</div>
             </div>
             <div class="route-flight-divider">
@@ -627,6 +627,15 @@ function populateDestinationDropdown() {
   }
 }
 
+function normalizeOrigin(rawFrom, fc) {
+  const text = String(rawFrom || '').trim();
+  const code = String(fc || '').toUpperCase();
+  if (code === 'KHH' || /高雄|小港/.test(text)) return '高雄';
+  if (code === 'RMQ' || /台中|臺中|清泉崗/.test(text)) return '台中';
+  if (code === 'TPE' || /台北|臺北|桃園/.test(text) || !text) return '台北';
+  return text;
+}
+
 function populateOriginDropdown() {
   const originSelect = document.getElementById('origin');
   if (!originSelect || !deals.length) return;
@@ -634,7 +643,7 @@ function populateOriginDropdown() {
   const currentVal = originSelect.value;
   const originCounts = {};
   for (const deal of deals) {
-    const from = deal.from || '台北';
+    const from = normalizeOrigin(deal.from, deal.fc);
     originCounts[from] = (originCounts[from] || 0) + 1;
   }
 
